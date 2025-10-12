@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "P GUID Tagger",
+  "version": "0.1.0",
+  "description": "Generates GUIDs for <p> elements on pages in a domain and stores their content in chrome.storage.local.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "*://*.microsoft.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["*://*.microsoft.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "128": "favicon.png"
+  }
+}
