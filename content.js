@@ -80,8 +80,57 @@
       var existing = result.p_guid_rows || [];
       existing = existing.concat(rows);
       chrome.storage.local.set({ p_guid_rows: existing }, function() {
-        // no-op
+        // no-op; background worker will process un-summarized rows periodically
       });
+    });
+  }
+
+  // Notify background to kick processing for this page immediately
+  function kickBackgroundForPage(pageUrl) {
+    try {
+      chrome.runtime.sendMessage({ type: 'kick_rows', pageUrl: pageUrl });
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // Ask the background worker to summarize a row; update storage when a summary is returned
+  function summarizeRow(row) {
+    return new Promise(function(resolve) {
+      try {
+        chrome.runtime.sendMessage({ type: 'summarize', row: row }, function(response) {
+          if (!response) {
+            console.error('No response from background summarizer for', row.guid);
+            resolve();
+            return;
+          }
+          if (response.error) {
+            console.error('Background summarizer error for', row.guid, response.error);
+            resolve();
+            return;
+          }
+          var summary = response.summary || null;
+          if (summary) {
+            chrome.storage.local.get({ p_guid_rows: [] }, function(result) {
+              var arr = result.p_guid_rows || [];
+              for (var i = 0; i < arr.length; i++) {
+                if (arr[i].guid === row.guid) {
+                  arr[i].summary = summary;
+                  break;
+                }
+              }
+              chrome.storage.local.set({ p_guid_rows: arr }, function() {
+                resolve();
+              });
+            });
+            return;
+          }
+          resolve();
+        });
+      } catch (e) {
+        console.error('summarizeRow message failed', e);
+        resolve();
+      }
     });
   }
 
@@ -113,6 +162,7 @@
     function maybeFinish() {
       if (pending === 0 && toSave.length) {
         saveRows(toSave);
+        try { kickBackgroundForPage(pageUrl); } catch (e) { /* ignore */ }
       }
     }
 

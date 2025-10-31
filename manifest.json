@@ -1,11 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "P GUID Tagger",
+  "name": "Cert Companion",
   "version": "0.1.0",
-  "description": "Generates GUIDs for <p> elements on pages in a domain and stores their content in chrome.storage.local.",
-  "permissions": ["storage"],
+  "description": "Improved certification study experience on Microsoft Learn.",
+  "permissions": ["storage", "alarms"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "host_permissions": [
-    "*://*.microsoft.com/*"
+    "*://*.microsoft.com/*",
+    "https://cert-companion.2wu.me/*"
   ],
   "content_scripts": [
     {

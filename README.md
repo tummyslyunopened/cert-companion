@@ -50,3 +50,13 @@ Direct text only:
 Visual marker:
 
 - Processed paragraphs are given the CSS class `p-guid-stored` and a default style of a thick red outline (`outline: 4px solid red`). The CSS is injected by the content script; to change it, edit the `STORED_P_STYLE` constant in `content.js` or modify the `.p-guid-stored` rule using your own stylesheet or extension logic.
+
+Summarization API:
+
+- The extension will POST each saved row to `https://cert-companion.2wu.me/summarize` with JSON { guid, content, pageUrl, tag }.
+- The API is expected to return JSON { summary: string }. When present, the `summary` value is attached to the stored row in `p_guid_rows`.
+- Make sure the host `https://cert-companion.2wu.me/*` is allowed in `manifest.json` (it is added by default in this repo). If your summarizer is hosted elsewhere, update the manifest and the `summarizeRow` URL in `content.js`.
+
+Implementation detail:
+
+- Summarization fetches are performed from a background service worker (`background.js`) to avoid CORS limitations in content scripts. The content script sends the row to `background.js` via `chrome.runtime.sendMessage` and `background.js` replies with the summary.
